@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OreForge Inc.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Source+Sans+3:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        fg: { deep: '#0f0d0a', bg: '#1a1510', card: '#252017', hover: '#302a1f', border: '#3d3426', text: '#e8d5b7', muted: '#8b7355', accent: '#f59e0b', dim: '#b45309' }
+                    },
+                    fontFamily: { title: ['Cinzel', 'serif'], body: ['Source Sans 3', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Source Sans 3', sans-serif;
+            background: #0f0d0a;
+            color: #e8d5b7;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1510;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3d3426;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8b7355;
+        }
+
+        .ore-visual {
+            width: 210px;
+            height: 210px;
+            border-radius: 18px;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.06s;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .ore-visual:active {
+            transform: scale(0.95) !important;
+        }
+
+        .ore-visual::before {
+            content: '';
+            position: absolute;
+            top: 8%;
+            left: 12%;
+            width: 45%;
+            height: 35%;
+            background: radial-gradient(ellipse, rgba(255, 255, 255, 0.18), transparent);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .ore-visual::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 18px;
+            background: linear-gradient(120deg, transparent 35%, rgba(255, 255, 255, 0.08) 50%, transparent 65%);
+            animation: shimmer 3.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes shimmer {
+
+            0%,
+            100% {
+                transform: translateX(-120%)
+            }
+
+            50% {
+                transform: translateX(120%)
+            }
+        }
+
+        @keyframes oreBreak {
+            0% {
+                transform: scale(1)
+            }
+
+            25% {
+                transform: scale(0.75);
+                opacity: .4
+            }
+
+            55% {
+                transform: scale(1.06);
+                opacity: 1
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1
+            }
+
+            100% {
+                transform: translateY(-70px) scale(.7);
+                opacity: 0
+            }
+        }
+
+        @keyframes particleFly {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1)
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(var(--px), var(--py)) scale(0.3)
+            }
+        }
+
+        @keyframes strikeFlash {
+            0% {
+                transform: scale(.3);
+                opacity: .9
+            }
+
+            100% {
+                transform: scale(2.5);
+                opacity: 0
+            }
+        }
+
+        @keyframes pickSwing {
+            0% {
+                transform: rotate(-35deg) scale(1.1);
+                opacity: 1
+            }
+
+            100% {
+                transform: rotate(20deg) scale(.4);
+                opacity: 0
+            }
+        }
+
+        @keyframes toastIn {
+            0% {
+                transform: translateX(100%);
+                opacity: 0
+            }
+
+            100% {
+                transform: translateX(0);
+                opacity: 1
+            }
+        }
+
+        @keyframes toastOut {
+            0% {
+                transform: translateX(0);
+                opacity: 1
+            }
+
+            100% {
+                transform: translateX(100%);
+                opacity: 0
+            }
+        }
+
+        @keyframes pulseGlow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px var(--glow)
+            }
+
+            50% {
+                box-shadow: 0 0 40px var(--glow), 0 0 60px var(--glow)
+            }
+        }
+
+        @keyframes bgFloat {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1)
+            }
+
+            50% {
+                transform: translate(10px, -15px) scale(1.05)
+            }
+        }
+
+        .dmg-num {
+            position: absolute;
+            font-family: 'Cinzel', serif;
+            font-weight: 900;
+            font-size: 18px;
+            pointer-events: none;
+            animation: floatUp .75s ease-out forwards;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, .7);
+            z-index: 20;
+        }
+
+        .dmg-num.crit {
+            font-size: 28px;
+            color: #ff6b35 !important;
+        }
+
+        .particle {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleFly .55s ease-out forwards;
+            z-index: 15;
+        }
+
+        .strike-fx {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, .7), transparent);
+            pointer-events: none;
+            animation: strikeFlash .2s ease-out forwards;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+        }
+
+        .pick-hit {
+            position: absolute;
+            font-size: 22px;
+            color: #d4d4d4;
+            pointer-events: none;
+            animation: pickSwing .25s ease-out forwards;
+            z-index: 12;
+        }
+
+        .toast {
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 8px;
+            animation: toastIn .3s ease-out forwards;
+            border-left: 3px solid;
+        }
+
+        .toast.removing {
+            animation: toastOut .3s ease-in forwards;
+        }
+
+        .toast-info {
+            background: #252017;
+            border-color: #f59e0b;
+            color: #e8d5b7;
+        }
+
+        .toast-success {
+            background: #1a2e1a;
+            border-color: #22c55e;
+            color: #86efac;
+        }
+
+        .toast-unlock {
+            background: #2e2a1a;
+            border-color: #fbbf24;
+            color: #fde68a;
+        }
+
+        .toast-crit {
+            background: #2e1a1a;
+            border-color: #ff6b35;
+            color: #fca5a5;
+        }
+
+        .tab-btn {
+            padding: 8px 0;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all .2s;
+            color: #8b7355;
+            flex: 1;
+            text-align: center;
+        }
+
+        .tab-btn:hover {
+            color: #e8d5b7;
+        }
+
+        .tab-btn.active {
+            color: #f59e0b;
+            border-bottom-color: #f59e0b;
+        }
+
+        .ore-select-btn {
+            transition: all .15s;
+        }
+
+        .ore-select-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .ore-select-btn.selected {
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 12px rgba(245, 158, 11, .25);
+        }
+
+        .weapon-btn {
+            transition: all .15s;
+        }
+
+        .weapon-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .weapon-btn.equipped {
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 10px rgba(245, 158, 11, .2);
+        }
+
+        .class-btn {
+            transition: all .15s;
+        }
+
+        .class-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .class-btn.active {
+            border-color: #f59e0b !important;
+            background: #302a1f !important;
+        }
+
+        .bg-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: .15;
+            pointer-events: none;
+            animation: bgFloat 12s ease-in-out infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app" class="flex flex-col h-screen relative overflow-hidden">
+        <!-- Background blobs -->
+        <div class="bg-blob"
+            style="width:300px;height:300px;background:#f59e0b;top:-50px;left:-80px;animation-delay:0s;"></div>
+        <div class="bg-blob"
+            style="width:250px;height:250px;background:#ef4444;bottom:-60px;right:-60px;animation-delay:-4s;"></div>
+        <div class="bg-blob" style="width:200px;height:200px;background:#b45309;top:40%;left:50%;animation-delay:-8s;">
+        </div>
+
+        <!-- Header -->
+        <header
+            class="relative z-10 flex items-center justify-between px-5 py-3 border-b border-fg-border bg-fg-bg/80 backdrop-blur-sm">
+            <h1 class="font-title font-900 text-xl tracking-wider text-fg-accent">OreForge Inc.</h1>
+            <div class="flex items-center gap-6 text-sm font-body">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-coins text-fg-accent"></i>
+                    <span id="gold-display" class="font-bold text-lg text-fg-accent">0</span>
+                </div>
+                <div class="flex items-center gap-2 text-fg-muted">
+                    <i class="fa-solid fa-bolt text-fg-dim"></i>
+                    <span>DPS: </span><span id="dps-display" class="font-semibold text-fg-text">0</span>
+                </div>
+                <div class="flex items-center gap-2 text-fg-muted">
+                    <i class="fa-solid fa-hand-pointer text-fg-dim"></i>
+                    <span>Per Hit: </span><span id="perhit-display" class="font-semibold text-fg-text">1</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main -->
+        <main class="flex flex-1 overflow-hidden relative z-10">
+            <!-- Left Panel -->
+            <aside
+                class="w-60 flex-shrink-0 border-r border-fg-border bg-fg-bg/60 backdrop-blur-sm overflow-y-auto p-4 flex flex-col gap-4">
+                <!-- Class Section -->
+                <section>
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-fg-muted mb-2"><i
+                            class="fa-solid fa-user-shield mr-1"></i> Class</h3>
+                    <div id="class-display"></div>
+                    <div id="class-list" class="mt-2 hidden flex flex-col gap-1"></div>
+                    <button id="class-toggle"
+                        class="w-full mt-1 text-xs text-fg-muted hover:text-fg-accent transition-colors cursor-pointer">
+                        <i class="fa-solid fa-chevron-down mr-1"></i>Change Class
+                    </button>
+                </section>
+                <!-- Weapon Section -->
+                <section>
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-fg-muted mb-2"><i
+                            class="fa-solid fa-hammer mr-1"></i> Weapon</h3>
+                    <div id="weapon-display"></div>
+                </section>
+                <!-- Stats Section -->
+                <section>
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-fg-muted mb-2"><i
+                            class="fa-solid fa-chart-bar mr-1"></i> Stats</h3>
+                    <div id="stats-display" class="text-xs flex flex-col gap-1.5"></div>
+                </section>
+                <!-- Totals -->
+                <section class="mt-auto pt-3 border-t border-fg-border">
+                    <div class="text-xs text-fg-muted flex flex-col gap-1">
+                        <div>Total Clicks: <span id="stat-clicks" class="text-fg-text">0</span></div>
+                        <div>Ores Mined: <span id="stat-ores" class="text-fg-text">0</span></div>
+                        <div>Gold Earned: <span id="stat-gold" class="text-fg-text">0</span></div>
+                        <div>Biggest Hit: <span id="stat-biggest" class="text-fg-text">0</span></div>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- Center - Mining Area -->
+            <section class="flex-1 flex flex-col items-center justify-center relative overflow-hidden" id="mine-area">
+                <div class="text-center mb-3">
+                    <div id="ore-name" class="font-title font-bold text-2xl tracking-wide"></div>
+                    <div id="ore-value" class="text-sm text-fg-muted mt-1"></div>
+                </div>
+                <!-- HP Bar -->
+                <div class="w-64 h-5 bg-fg-deep rounded-full border border-fg-border overflow-hidden relative mb-4">
+                    <div id="ore-hp-fill" class="h-full rounded-full transition-all duration-100 ease-out"
+                        style="width:100%"></div>
+                    <div id="ore-hp-text"
+                        class="absolute inset-0 flex items-center justify-center text-xs font-bold text-fg-text drop-shadow-md">
+                    </div>
+                </div>
+                <!-- Ore Container -->
+                <div id="ore-container" class="relative" style="width:210px;height:210px;">
+                    <div id="ore-visual" class="ore-visual"></div>
+                </div>
+                <div class="mt-4 flex items-center gap-4 text-sm text-fg-muted">
+                    <span><i class="fa-solid fa-computer-mouse mr-1"></i>Click to mine</span>
+                    <span>|</span>
+                    <span>Auto: <span id="auto-rate" class="text-fg-text font-semibold">0</span>/s</span>
+                </div>
+                <div class="mt-1 text-xs text-fg-dim" id="time-to-break"></div>
+            </section>
+
+            <!-- Right Panel -->
+            <aside
+                class="w-80 flex-shrink-0 border-l border-fg-border bg-fg-bg/60 backdrop-blur-sm flex flex-col overflow-hidden">
+                <div class="flex border-b border-fg-border">
+                    <div class="tab-btn active" data-tab="ores">Ores</div>
+                    <div class="tab-btn" data-tab="bag">Bag</div>
+                    <div class="tab-btn" data-tab="shop">Shop</div>
+                    <div class="tab-btn" data-tab="upgrades">Up</div>
+                </div>
+                <div id="tab-content" class="flex-1 overflow-y-auto p-3"></div>
+            </aside>
+        </main>
+
+        <!-- Toasts -->
+        <div id="toast-container" class="fixed bottom-5 right-5 flex flex-col-reverse z-50"></div>
+    </div>
+
+    <script>
+        /* ===== DATA DEFINITIONS ===== */
+        const ORES = [
+            { name: 'Coal', hp: 5, value: 1, color: '#5a5a5a', glow: 'rgba(90,90,90,.4)', unlockReq: 0 },
+            { name: 'Copper', hp: 15, value: 3, color: '#b87333', glow: 'rgba(184,115,51,.4)', unlockReq: 10 },
+            { name: 'Iron', hp: 40, value: 8, color: '#a8a8a8', glow: 'rgba(168,168,168,.35)', unlockReq: 10 },
+            { name: 'Silver', hp: 100, value: 22, color: '#d4d4d4', glow: 'rgba(212,212,212,.35)', unlockReq: 10 },
+            { name: 'Gold', hp: 250, value: 58, color: '#ffd700', glow: 'rgba(255,215,0,.35)', unlockReq: 8 },
+            { name: 'Platinum', hp: 600, value: 145, color: '#e5e4e2', glow: 'rgba(229,228,226,.3)', unlockReq: 8 },
+            { name: 'Diamond', hp: 1500, value: 370, color: '#b9f2ff', glow: 'rgba(185,242,255,.35)', unlockReq: 6 },
+            { name: 'Emerald', hp: 3500, value: 850, color: '#50c878', glow: 'rgba(80,200,120,.35)', unlockReq: 6 },
+            { name: 'Ruby', hp: 8000, value: 2100, color: '#e0115f', glow: 'rgba(224,17,95,.35)', unlockReq: 5 },
+            { name: 'Mythril', hp: 20000, value: 5400, color: '#9b8ec4', glow: 'rgba(155,142,196,.4)', unlockReq: 4 },
+            { name: 'Obsidian', hp: 50000, value: 14000, color: '#4a4a6a', glow: 'rgba(74,74,106,.4)', unlockReq: 3 },
+            { name: 'Cosmic', hp: 120000, value: 36000, color: '#ff69b4', glow: 'rgba(255,105,180,.4)', unlockReq: 3 },
+            { name: 'Void', hp: 300000, value: 90000, color: '#6a2d9e', glow: 'rgba(106,45,158,.45)', unlockReq: 2 },
+            { name: 'Eternal', hp: 750000, value: 230000, color: '#fff5d4', glow: 'rgba(255,245,212,.4)', unlockReq: 2 },
+        ];
+
+        const WEAPONS = [
+            { name: 'Wooden Pickaxe', dmg: 1, cost: 0, color: '#8B6914' },
+            { name: 'Stone Pickaxe', dmg: 3, cost: 10, color: '#808080' },
+            { name: 'Copper Pickaxe', dmg: 8, cost: 35, color: '#b87333' },
+            { name: 'Iron Pickaxe', dmg: 22, cost: 100, color: '#a8a8a8' },
+            { name: 'Steel Pickaxe', dmg: 60, cost: 300, color: '#c8c8c8' },
+            { name: 'Silver Pickaxe', dmg: 160, cost: 900, color: '#d4d4d4' },
+            { name: 'Gold Pickaxe', dmg: 420, cost: 2800, color: '#ffd700' },
+            { name: 'Diamond Pickaxe', dmg: 1100, cost: 9000, color: '#b9f2ff' },
+            { name: 'Mythril Pickaxe', dmg: 2800, cost: 25000, color: '#9b8ec4' },
+            { name: 'Obsidian Pickaxe', dmg: 7500, cost: 70000, color: '#4a4a6a' },
+            { name: 'Cosmic Pickaxe', dmg: 20000, cost: 190000, color: '#ff69b4' },
+            { name: 'Void Pickaxe', dmg: 52000, cost: 500000, color: '#6a2d9e' },
+            { name: 'Eternal Pickaxe', dmg: 140000, cost: 1300000, color: '#fff5d4' },
+        ];
+
+        const CLASSES = [
+            { key: 'miner', name: 'Miner', icon: 'fa-person-digging', desc: '+50% base damage', dmgM: 1.5, goldM: 1, autoM: 1, critDM: 1, critCB: 0 },
+            { key: 'merchant', name: 'Merchant', icon: 'fa-coins', desc: '+50% sell price', dmgM: 1, goldM: 1.5, autoM: 1, critDM: 1, critCB: 0 },
+            { key: 'engineer', name: 'Engineer', icon: 'fa-gear', desc: '2x auto-mine speed', dmgM: 1, goldM: 1, autoM: 2, critDM: 1, critCB: 0 },
+            { key: 'alchemist', name: 'Alchemist', icon: 'fa-flask', desc: '+50% crit damage', dmgM: 1, goldM: 1, autoM: 1, critDM: 1.5, critCB: 0 },
+            { key: 'titan', name: 'Titan', icon: 'fa-shield-halved', desc: '+150% damage, -60% auto speed', dmgM: 2.5, goldM: 1, autoM: 0.4, critDM: 1, critCB: 0 },
+            { key: 'shadow', name: 'Shadow', icon: 'fa-user-ninja', desc: '+30% crit chance, -25% damage', dmgM: 0.75, goldM: 1, autoM: 1, critDM: 1, critCB: 0.3 },
+        ];
+
+        const UPGRADE_DEFS = [
+            { key: 'damage', name: 'Damage Boost', icon: 'fa-arrow-up', baseCost: 15, scale: 1.55, max: 100, desc: '+10% damage / lvl' },
+            { key: 'autoMine', name: 'Auto Mine', icon: 'fa-robot', baseCost: 50, scale: 1.75, max: 50, desc: '+1 hit/sec / lvl' },
+            { key: 'critChance', name: 'Critical Strike', icon: 'fa-crosshairs', baseCost: 30, scale: 1.5, max: 30, desc: '+3% crit chance / lvl' },
+            { key: 'critDmg', name: 'Critical Power', icon: 'fa-burst', baseCost: 25, scale: 1.55, max: 40, desc: '+25% crit dmg / lvl' },
+            { key: 'luck', name: 'Lucky Find', icon: 'fa-clover', baseCost: 40, scale: 1.65, max: 20, desc: '+5% double ore / lvl' },
+        ];
+
+        /* ===== GAME STATE ===== */
+        const state = {
+            gold: 0,
+            totalGold: 0,
+            classKey: 'miner',
+            weaponIdx: 0,
+            oreIdx: 0,
+            oreHP: ORES[0].hp,
+            inventory: {},      // { oreName: count }
+            mined: {},           // { oreName: count } for unlock tracking
+            upgrades: { damage: 0, autoMine: 0, critChance: 0, critDmg: 0, luck: 0 },
+            ownedWeapons: new Set([0]),
+            stats: { clicks: 0, ores: 0, biggest: 0 },
+            autoAcc: 0,
+            activeTab: 'ores',
+            classOpen: false,
+        };
+
+        /* ===== DERIVED STATS ===== */
+        function getClass() { return CLASSES.find(c => c.key === state.classKey); }
+        function getBaseDmg() { return WEAPONS[state.weaponIdx].dmg; }
+        function getDamage() {
+            return Math.max(1, Math.floor(getBaseDmg() * (1 + state.upgrades.damage * 0.1) * getClass().dmgM));
+        }
+        function getCritChance() { return Math.min(0.05 + state.upgrades.critChance * 0.03 + getClass().critCB, 0.95); }
+        function getCritMult() { return 1.5 * (1 + state.upgrades.critDmg * 0.25) * getClass().critDM; }
+        function getAutoRate() { return state.upgrades.autoMine * getClass().autoM; }
+        function getGoldMult() { return getClass().goldM; }
+        function getLuck() { return Math.min(state.upgrades.luck * 0.05, 0.95); }
+        function getUpgCost(key) {
+            const d = UPGRADE_DEFS.find(u => u.key === key);
+            return Math.floor(d.baseCost * Math.pow(d.scale, state.upgrades[key]));
+        }
+        function isOreUnlocked(idx) { return idx === 0 || (state.mined[ORES[idx - 1].name] || 0) >= ORES[idx].unlockReq; }
+        function getAutoDPS() { return getAutoRate() * getDamage(); }
+        function getAvgDPS() { return getAutoDPS(); }
+
+        /* ===== FORMAT ===== */
+        function fmt(n) {
+            if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+            if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+            if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+            return Math.floor(n).toString();
+        }
+        function fmtFull(n) { return Math.floor(n).toLocaleString(); }
+
+        /* ===== CORE GAME ===== */
+        function dealDamage(isClick, cx, cy) {
+            if (state.oreHP <= 0) return;
+            let dmg = getDamage();
+            let isCrit = Math.random() < getCritChance();
+            if (isCrit) dmg = Math.floor(dmg * getCritMult());
+
+            state.oreHP = Math.max(0, state.oreHP - dmg);
+            if (isClick) state.stats.clicks++;
+            if (dmg > state.stats.biggest) state.stats.biggest = dmg;
+
+            // Visual effects for clicks
+            if (isClick && cx !== undefined) {
+                spawnDmgNum(cx, cy, dmg, isCrit);
+                spawnStrike(cx, cy);
+                spawnPickHit(cx, cy);
+                spawnParticles(cx, cy, ORES[state.oreIdx].color, isCrit ? 10 : 5);
+            }
+
+            // Check ore break
+            if (state.oreHP <= 0) breakOre();
+
+            updateOreUI();
+        }
+
+        function breakOre() {
+            const ore = ORES[state.oreIdx];
+            let count = 1;
+            if (Math.random() < getLuck()) count = 2;
+
+            state.inventory[ore.name] = (state.inventory[ore.name] || 0) + count;
+            state.mined[ore.name] = (state.mined[ore.name] || 0) + count;
+            state.stats.ores += count;
+
+            // Break animation
+            const vis = document.getElementById('ore-visual');
+            vis.style.animation = 'oreBreak .4s ease-out';
+            setTimeout(() => vis.style.animation = '', 400);
+
+            // Burst particles
+            const rect = vis.getBoundingClientRect();
+            const cont = document.getElementById('ore-container');
+            const mx = 105, my = 105;
+            spawnParticles(mx, my, ore.color, 20);
+
+            // Check unlocks
+            for (let i = 0; i < ORES.length; i++) {
+                if (!isOreUnlocked(i) && i > 0 && (state.mined[ORES[i - 1].name] || 0) >= ORES[i].unlockReq) {
+                    // Just became unlocked
+                }
+            }
+            // Check next ore
+            const nextIdx = state.oreIdx + 1;
+            if (nextIdx < ORES.length && isOreUnlocked(nextIdx)) {
+                const prevUnlocked = state._prevUnlocked || new Set([0]);
+                if (!prevUnlocked.has(nextIdx)) {
+                    prevUnlocked.add(nextIdx);
+                    state._prevUnlocked = prevUnlocked;
+                    showToast(`Unlocked: ${ORES[nextIdx].name}!`, 'unlock');
+                }
+            }
+            if (!state._prevUnlocked) state._prevUnlocked = new Set([0]);
+
+            // Respawn
+            setTimeout(() => {
+                state.oreHP = ore.hp;
+                updateOreUI();
+            }, 150);
+
+            if (count > 1) showToast(`Lucky! +2 ${ore.name}`, 'success');
+            renderTab();
+        }
+
+        function selectOre(idx) {
+            if (!isOreUnlocked(idx)) return;
+            state.oreIdx = idx;
+            state.oreHP = ORES[idx].hp;
+            updateOreUI();
+            renderTab();
+        }
+
+        function buyWeapon(idx) {
+            const w = WEAPONS[idx];
+            if (state.gold < w.cost || state.ownedWeapons.has(idx)) return;
+            state.gold -= w.cost;
+            state.ownedWeapons.add(idx);
+            state.weaponIdx = idx;
+            showToast(`Purchased ${w.name}!`, 'success');
+            fullRender();
+        }
+
+        function equipWeapon(idx) {
+            if (!state.ownedWeapons.has(idx)) return;
+            state.weaponIdx = idx;
+            fullRender();
+        }
+
+        function buyUpgrade(key) {
+            const d = UPGRADE_DEFS.find(u => u.key === key);
+            const cost = getUpgCost(key);
+            if (state.gold < cost || state.upgrades[key] >= d.max) return;
+            state.gold -= cost;
+            state.upgrades[key]++;
+            showToast(`${d.name} upgraded to Lv.${state.upgrades[key]}`, 'info');
+            fullRender();
+        }
+
+        function selectClass(key) {
+            state.classKey = key;
+            state.classOpen = false;
+            fullRender();
+        }
+
+        function sellOre(name) {
+            const count = state.inventory[name] || 0;
+            if (count <= 0) return;
+            const ore = ORES.find(o => o.name === name);
+            const gold = Math.floor(ore.value * count * getGoldMult());
+            state.gold += gold;
+            state.totalGold += gold;
+            delete state.inventory[name];
+            showToast(`Sold ${count} ${name} for ${fmt(gold)}g`, 'success');
+            fullRender();
+        }
+
+        function sellAll() {
+            let totalGold = 0;
+            let totalCount = 0;
+            for (const [name, count] of Object.entries(state.inventory)) {
+                const ore = ORES.find(o => o.name === name);
+                totalGold += Math.floor(ore.value * count * getGoldMult());
+                totalCount += count;
+            }
+            if (totalCount === 0) return;
+            state.gold += totalGold;
+            state.totalGold += totalGold;
+            state.inventory = {};
+            showToast(`Sold ${totalCount} ores for ${fmt(totalGold)}g`, 'success');
+            fullRender();
+        }
+
+        /* ===== VISUAL EFFECTS ===== */
+        function spawnDmgNum(x, y, dmg, isCrit) {
+            const el = document.createElement('div');
+            el.className = 'dmg-num' + (isCrit ? ' crit' : '');
+            el.textContent = (isCrit ? 'CRIT ' : '') + fmt(dmg);
+            el.style.left = (x - 20 + (Math.random() - 0.5) * 30) + 'px';
+            el.style.top = (y - 20) + 'px';
+            el.style.color = isCrit ? '#ff6b35' : ORES[state.oreIdx].color;
+            document.getElementById('ore-container').appendChild(el);
+            setTimeout(() => el.remove(), 800);
+        }
+
+        function spawnStrike(x, y) {
+            const el = document.createElement('div');
+            el.className = 'strike-fx';
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            document.getElementById('ore-container').appendChild(el);
+            setTimeout(() => el.remove(), 200);
+        }
+
+        function spawnPickHit(x, y) {
+            const el = document.createElement('div');
+            el.className = 'pick-hit';
+            el.innerHTML = '<i class="fa-solid fa-hammer"></i>';
+            el.style.left = (x - 11) + 'px';
+            el.style.top = (y - 20) + 'px';
+            document.getElementById('ore-container').appendChild(el);
+            setTimeout(() => el.remove(), 250);
+        }
+
+        function spawnParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'particle';
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                el.style.background = color;
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 40 + Math.random() * 60;
+                el.style.setProperty('--px', Math.cos(angle) * dist + 'px');
+                el.style.setProperty('--py', Math.sin(angle) * dist + 'px');
+                el.style.width = (3 + Math.random() * 4) + 'px';
+                el.style.height = el.style.width;
+                document.getElementById('ore-container').appendChild(el);
+                setTimeout(() => el.remove(), 600);
+            }
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = `toast toast-${type}`;
+            t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => {
+                t.classList.add('removing');
+                setTimeout(() => t.remove(), 300);
+            }, 2500);
+        }
+
+        /* ===== UI UPDATE ===== */
+        function updateOreUI() {
+            const ore = ORES[state.oreIdx];
+            const pct = state.oreHP / ore.hp;
+
+            document.getElementById('ore-name').textContent = ore.name;
+            document.getElementById('ore-name').style.color = ore.color;
+            document.getElementById('ore-value').innerHTML = `<i class="fa-solid fa-coins text-fg-dim mr-1"></i>Value: ${fmt(ore.value * getGoldMult())}g`;
+
+            const fill = document.getElementById('ore-hp-fill');
+            fill.style.width = (pct * 100) + '%';
+            // Color: green → yellow → red
+            const r = Math.floor(255 * (1 - pct));
+            const g = Math.floor(200 * pct);
+            fill.style.background = `linear-gradient(90deg, rgba(${r},${g},30,.9), rgba(${r},${g},30,.7))`;
+
+            document.getElementById('ore-hp-text').textContent = fmtFull(state.oreHP) + ' / ' + fmtFull(ore.hp);
+
+            // Ore visual
+            const vis = document.getElementById('ore-visual');
+            const brightness = 0.6 + 0.4 * pct;
+            const saturation = 0.5 + 0.5 * pct;
+            vis.style.background = ore.color;
+            vis.style.filter = `brightness(${brightness}) saturate(${saturation})`;
+            vis.style.boxShadow = `inset 0 -8px 25px rgba(0,0,0,.45), inset 0 6px 15px rgba(255,255,255,.08), 0 0 25px ${ore.glow}, 0 0 50px ${ore.glow}`;
+            vis.style.setProperty('--glow', ore.glow);
+            vis.style.animation = 'pulseGlow 2.5s ease-in-out infinite';
+
+            // DPS & auto
+            document.getElementById('dps-display').textContent = fmt(getAutoDPS());
+            document.getElementById('perhit-display').textContent = fmt(getDamage());
+            document.getElementById('auto-rate').textContent = getAutoRate().toFixed(1);
+            document.getElementById('gold-display').textContent = fmt(state.gold);
+
+            // Time to break
+            const dps = getAutoDPS();
+            const ttb = dps > 0 ? state.oreHP / dps : Infinity;
+            document.getElementById('time-to-break').textContent = dps > 0 ? `Auto break: ${ttb < 1 ? '<1s' : fmt(ttb) + 's'}` : 'No auto-mine';
+
+            // Header stats
+            document.getElementById('stat-clicks').textContent = fmtFull(state.stats.clicks);
+            document.getElementById('stat-ores').textContent = fmtFull(state.stats.ores);
+            document.getElementById('stat-gold').textContent = fmt(state.totalGold);
+            document.getElementById('stat-biggest').textContent = fmt(state.stats.biggest);
+        }
+
+        function renderLeftPanel() {
+            // Class
+            const cls = getClass();
+            document.getElementById('class-display').innerHTML = `
+        <div class="flex items-center gap-2 p-2 rounded-lg bg-fg-card border border-fg-border">
+            <i class="fa-solid ${cls.icon} text-fg-accent text-lg"></i>
+            <div>
+                <div class="text-sm font-bold">${cls.name}</div>
+                <div class="text-xs text-fg-muted">${cls.desc}</div>
+            </div>
+        </div>`;
+
+            const classList = document.getElementById('class-list');
+            classList.innerHTML = CLASSES.map(c => `
+        <div class="class-btn cursor-pointer p-2 rounded-lg border border-fg-border ${c.key === state.classKey ? 'active' : 'bg-fg-card hover:bg-fg-hover'}"
+             onclick="selectClass('${c.key}')">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid ${c.icon} text-sm ${c.key === state.classKey ? 'text-fg-accent' : 'text-fg-muted'}"></i>
+                <span class="text-xs font-semibold">${c.name}</span>
+            </div>
+            <div class="text-xs text-fg-muted mt-0.5 ml-6">${c.desc}</div>
+        </div>`).join('');
+
+            classList.classList.toggle('hidden', !state.classOpen);
+            document.getElementById('class-toggle').innerHTML = `<i class="fa-solid fa-chevron-${state.classOpen ? 'up' : 'down'} mr-1"></i>Change Class`;
+
+            // Weapon
+            const w = WEAPONS[state.weaponIdx];
+            document.getElementById('weapon-display').innerHTML = `
+        <div class="p-2 rounded-lg bg-fg-card border border-fg-border">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-hammer text-lg" style="color:${w.color}"></i>
+                <div>
+                    <div class="text-sm font-bold">${w.name}</div>
+                    <div class="text-xs text-fg-muted">Base DMG: ${fmt(w.dmg)}</div>
+                </div>
+            </div>
+        </div>`;
+
+            // Stats
+            const stats = [
+                ['Damage', fmt(getDamage()), '#f59e0b'],
+                ['Crit Chance', (getCritChance() * 100).toFixed(1) + '%', '#ff6b35'],
+                ['Crit Multiplier', getCritMult().toFixed(2) + 'x', '#ff6b35'],
+                ['Auto-Mine Rate', getAutoRate().toFixed(1) + '/s', '#22c55e'],
+                ['Gold Multiplier', getGoldMult().toFixed(1) + 'x', '#fbbf24'],
+                ['Lucky Double', (getLuck() * 100).toFixed(0) + '%', '#a78bfa'],
+            ];
+            document.getElementById('stats-display').innerHTML = stats.map(([label, val, col]) =>
+                `<div class="flex justify-between"><span class="text-fg-muted">${label}</span><span style="color:${col}" class="font-semibold">${val}</span></div>`
+            ).join('');
+        }
+
+        /* ===== TAB RENDERING ===== */
+        function renderTab() {
+            const el = document.getElementById('tab-content');
+            switch (state.activeTab) {
+                case 'ores': el.innerHTML = renderOresTab(); break;
+                case 'bag': el.innerHTML = renderBagTab(); break;
+                case 'shop': el.innerHTML = renderShopTab(); break;
+                case 'upgrades': el.innerHTML = renderUpgradesTab(); break;
+            }
+        }
+
+        function renderOresTab() {
+            let html = '<div class="grid grid-cols-2 gap-2">';
+            ORES.forEach((ore, i) => {
+                const unlocked = isOreUnlocked(i);
+                const selected = i === state.oreIdx;
+                const mined = state.mined[ore.name] || 0;
+                html += `
+        <div class="ore-select-btn cursor-pointer p-2.5 rounded-lg border ${selected ? 'selected border-fg-accent' : unlocked ? 'border-fg-border bg-fg-card hover:bg-fg-hover' : 'border-fg-border/50 bg-fg-deep opacity-50'}"
+             ${unlocked ? `onclick="selectOre(${i})"` : ''}>
+            <div class="flex items-center gap-2 mb-1.5">
+                <div class="w-6 h-6 rounded" style="background:${ore.color};box-shadow:0 0 8px ${ore.glow}"></div>
+                <span class="text-xs font-bold ${unlocked ? '' : 'text-fg-muted'}">${unlocked ? ore.name : '<i class="fa-solid fa-lock text-fg-muted"></i> ???'}</span>
+            </div>
+            ${unlocked ? `
+                <div class="text-xs text-fg-muted">HP: ${fmt(ore.hp)}</div>
+                <div class="text-xs text-fg-muted">Value: ${fmt(ore.value)}g</div>
+                <div class="text-xs text-fg-dim mt-1">Mined: ${mined}</div>
+            ` : `
+                <div class="text-xs text-fg-dim">Mine ${ORES[i - 1].unlockReq} ${ORES[i - 1].name}</div>
+                <div class="text-xs text-fg-dim">(${mined || 0}/${ORES[i - 1].unlockReq})</div>
+            `}
+        </div>`;
+            });
+            html += '</div>';
+            return html;
+        }
+
+        function renderBagTab() {
+            const entries = Object.entries(state.inventory).filter(([_, c]) => c > 0);
+            if (entries.length === 0) {
+                return `<div class="flex flex-col items-center justify-center h-full text-fg-muted">
+            <i class="fa-solid fa-box-open text-3xl mb-3 text-fg-border"></i>
+            <p class="text-sm">Your bag is empty</p>
+            <p class="text-xs mt-1">Mine some ores to fill it up</p>
+        </div>`;
+            }
+            let totalValue = 0;
+            let html = `<div class="flex justify-between items-center mb-3">
+        <span class="text-xs text-fg-muted">${entries.length} ore types</span>
+        <button onclick="sellAll()" class="px-3 py-1.5 text-xs font-bold rounded-md bg-fg-accent/20 text-fg-accent hover:bg-fg-accent/30 transition-colors cursor-pointer border border-fg-accent/30">
+            <i class="fa-solid fa-coins mr-1"></i>Sell All
+        </button>
+    </div><div class="flex flex-col gap-2">`;
+
+            entries.forEach(([name, count]) => {
+                const ore = ORES.find(o => o.name === name);
+                const val = Math.floor(ore.value * count * getGoldMult());
+                totalValue += val;
+                html += `
+        <div class="flex items-center gap-3 p-2.5 rounded-lg bg-fg-card border border-fg-border">
+            <div class="w-8 h-8 rounded-lg flex-shrink-0" style="background:${ore.color};box-shadow:0 0 10px ${ore.glow}"></div>
+            <div class="flex-1 min-w-0">
+                <div class="text-sm font-bold">${name}</div>
+                <div class="text-xs text-fg-muted">x${count} = ${fmt(val)}g</div>
+            </div>
+            <button onclick="sellOre('${name}')" class="px-2.5 py-1 text-xs font-bold rounded-md bg-green-900/40 text-green-400 hover:bg-green-900/60 transition-colors cursor-pointer border border-green-800/40 flex-shrink-0">
+                Sell
+            </button>
+        </div>`;
+            });
+            html += `</div><div class="mt-3 pt-3 border-t border-fg-border text-xs text-fg-muted">Total value: <span class="text-fg-accent font-bold">${fmt(totalValue)}g</span></div>`;
+            return html;
+        }
+
+        function renderShopTab() {
+            let html = '<div class="flex flex-col gap-2">';
+            WEAPONS.forEach((w, i) => {
+                const owned = state.ownedWeapons.has(i);
+                const equipped = i === state.weaponIdx;
+                const canBuy = !owned && state.gold >= w.cost;
+                const dpsGain = owned ? '' : ` (was ${fmt(getDamage())} → ${fmt(Math.max(1, Math.floor(w.dmg * (1 + state.upgrades.damage * 0.1) * getClass().dmgM)))} dmg)`;
+
+                html += `
+        <div class="weapon-btn p-2.5 rounded-lg border ${equipped ? 'equipped border-fg-accent bg-fg-hover' : owned ? 'border-fg-border bg-fg-card' : canBuy ? 'border-fg-border bg-fg-card' : 'border-fg-border/50 bg-fg-deep opacity-60'}">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${w.color}22;border:1px solid ${w.color}44">
+                    <i class="fa-solid fa-hammer" style="color:${w.color}"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="text-sm font-bold">${w.name}</div>
+                    <div class="text-xs text-fg-muted">DMG: ${fmt(w.dmg)}${dpsGain}</div>
+                </div>
+                <div class="flex-shrink-0">
+                    ${equipped ? '<span class="text-xs font-bold text-fg-accent px-2 py-1">Equipped</span>' :
+                        owned ? `<button onclick="equipWeapon(${i})" class="px-2.5 py-1 text-xs font-bold rounded-md bg-fg-accent/20 text-fg-accent hover:bg-fg-accent/30 transition-colors cursor-pointer border border-fg-accent/30">Equip</button>` :
+                            canBuy ? `<button onclick="buyWeapon(${i})" class="px-2.5 py-1 text-xs font-bold rounded-md bg-fg-accent text-fg-deep hover:bg-yellow-500 transition-colors cursor-pointer">${fmt(w.cost)}g</button>` :
+                                `<span class="text-xs text-fg-muted px-2 py-1">${fmt(w.cost)}g</span>`}
+                </div>
+            </div>
+        </div>`;
+            });
+            html += '</div>';
+            return html;
+        }
+
+        function renderUpgradesTab() {
+            let html = '<div class="flex flex-col gap-2">';
+            UPGRADE_DEFS.forEach(u => {
+                const lvl = state.upgrades[u.key];
+                const maxed = lvl >= u.max;
+                const cost = getUpgCost(u.key);
+                const canBuy = !maxed && state.gold >= cost;
+                const pctBar = (lvl / u.max) * 100;
+
+                let effectText = '';
+                switch (u.key) {
+                    case 'damage': effectText = `+${lvl * 10}% dmg`; break;
+                    case 'autoMine': effectText = `${lvl} hits/s`; break;
+                    case 'critChance': effectText = `+${(lvl * 3).toFixed(0)}% crit`; break;
+                    case 'critDmg': effectText = `+${lvl * 25}% crit dmg`; break;
+                    case 'luck': effectText = `+${lvl * 5}% double`; break;
+                }
+
+                html += `
+        <div class="p-3 rounded-lg border border-fg-border bg-fg-card">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid ${u.icon} text-fg-accent"></i>
+                    <span class="text-sm font-bold">${u.name}</span>
+                </div>
+                <span class="text-xs font-bold ${maxed ? 'text-green-400' : 'text-fg-muted'}">Lv.${lvl}/${u.max}</span>
+            </div>
+            <div class="text-xs text-fg-muted mb-2">${u.desc}</div>
+            <div class="w-full h-1.5 bg-fg-deep rounded-full mb-2 overflow-hidden">
+                <div class="h-full rounded-full bg-fg-accent transition-all" style="width:${pctBar}%"></div>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="text-xs text-fg-dim">Current: ${effectText}</span>
+                ${maxed ? '<span class="text-xs font-bold text-green-400">MAXED</span>' :
+                        canBuy ? `<button onclick="buyUpgrade('${u.key}')" class="px-3 py-1 text-xs font-bold rounded-md bg-fg-accent text-fg-deep hover:bg-yellow-500 transition-colors cursor-pointer">${fmt(cost)}g</button>` :
+                            `<span class="text-xs text-fg-muted">${fmt(cost)}g</span>`}
+            </div>
+        </div>`;
+            });
+            html += '</div>';
+            return html;
+        }
+
+        /* ===== FULL RENDER ===== */
+        function fullRender() {
+            renderLeftPanel();
+            updateOreUI();
+            renderTab();
+        }
+
+        /* ===== GAME LOOP ===== */
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            const rate = getAutoRate();
+            if (rate > 0 && state.oreHP > 0) {
+                state.autoAcc += rate * dt;
+                let hits = Math.floor(state.autoAcc);
+                if (hits > 100) hits = 100; // cap to prevent spiral
+                state.autoAcc -= hits;
+                for (let i = 0; i < hits; i++) {
+                    if (state.oreHP <= 0) break;
+                    dealDamage(false);
+                }
+            }
+
+            updateOreUI();
+            requestAnimationFrame(gameLoop);
+        }
+
+        /* ===== EVENT LISTENERS ===== */
+        // Mine click
+        document.getElementById('ore-visual').addEventListener('click', (e) => {
+            const rect = document.getElementById('ore-container').getBoundingClientRect();
+            const cx = e.clientX - rect.left;
+            const cy = e.clientY - rect.top;
+            dealDamage(true, cx, cy);
+        });
+
+        // Prevent context menu on ore
+        document.getElementById('ore-visual').addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.activeTab = btn.dataset.tab;
+                renderTab();
+            });
+        });
+
+        // Class toggle
+        document.getElementById('class-toggle').addEventListener('click', () => {
+            state.classOpen = !state.classOpen;
+            renderLeftPanel();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                // Mine at center of ore
+                dealDamage(true, 105, 105);
+            }
+            if (e.key === 's' || e.key === 'S') sellAll();
+            if (e.key === '1') { document.querySelector('[data-tab="ores"]').click(); }
+            if (e.key === '2') { document.querySelector('[data-tab="bag"]').click(); }
+            if (e.key === '3') { document.querySelector('[data-tab="shop"]').click(); }
+            if (e.key === '4') { document.querySelector('[data-tab="upgrades"]').click(); }
+        });
+
+        const API = '';  // same origin, no prefix needed
+        let playerId = localStorage.getItem('of_pid');
+        let saveTimer = null;
+        const AUTOSAVE_MS = 10000;  // save every 10 seconds
+
+        async function ensurePlayerId() {
+            if (!playerId) {
+                try {
+                    const res = await fetch(`${API}/api/id`);
+                    const data = await res.json();
+                    playerId = data.pid;
+                    localStorage.setItem('of_pid', playerId);
+                } catch (e) {
+                    // Server offline — use local fallback
+                    playerId = 'local_' + Date.now();
+                    localStorage.setItem('of_pid', playerId);
+                }
+            }
+        }
+
+        function getSavePayload() {
+            return {
+                gold: state.gold,
+                totalGold: state.totalGold,
+                classKey: state.classKey,
+                weaponIdx: state.weaponIdx,
+                oreIdx: state.oreIdx,
+                oreHP: state.oreHP,
+                inventory: state.inventory,
+                mined: state.mined,
+                upgrades: state.upgrades,
+                stats: state.stats,
+                autoAcc: state.autoAcc,
+            };
+        }
+
+        function applySave(data) {
+            if (!data) return;
+            state.gold = data.gold || 0;
+            state.totalGold = data.totalGold || 0;
+            state.classKey = data.classKey || 'miner';
+            state.weaponIdx = data.weaponIdx || 0;
+            state.oreIdx = data.oreIdx || 0;
+            state.oreHP = data.oreHP || ORES[data.oreIdx || 0].hp;
+            state.inventory = data.inventory || {};
+            state.mined = data.mined || {};
+            state.upgrades = data.upgrades || { damage: 0, autoMine: 0, critChance: 0, critDmg: 0, luck: 0 };
+            state.stats = data.stats || { clicks: 0, ores: 0, biggest: 0 };
+            state.autoAcc = data.autoAcc || 0;
+            // Rebuild owned weapons set based on gold spent
+            state.ownedWeapons = new Set([0]);
+            let spent = state.totalGold - state.gold;
+            let cumCost = 0;
+            for (let i = 1; i < WEAPONS.length; i++) {
+                cumCost += WEAPONS[i].cost;
+                if (cumCost <= spent) state.ownedWeapons.add(i);
+            }
+            // Rebuild unlocked ores tracking
+            state._prevUnlocked = new Set([0]);
+            for (let i = 1; i < ORES.length; i++) {
+                if (isOreUnlocked(i)) state._prevUnlocked.add(i);
+            }
+        }
+
+        async function saveGame() {
+            if (!playerId) return;
+            try {
+                await fetch(`${API}/api/save/${playerId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(getSavePayload())
+                });
+            } catch (e) {
+                // Server offline — save locally
+                localStorage.setItem('of_local_save', JSON.stringify(getSavePayload()));
+            }
+        }
+
+        async function loadGame() {
+            if (!playerId) return;
+            try {
+                const res = await fetch(`${API}/api/load/${playerId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.state) {
+                        applySave(data.state);
+                        return true;
+                    }
+                }
+            } catch (e) {
+                // Server offline — try local fallback
+                const local = localStorage.getItem('of_local_save');
+                if (local) {
+                    applySave(JSON.parse(local));
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function scheduleAutoSave() {
+            if (saveTimer) clearInterval(saveTimer);
+            saveTimer = setInterval(saveGame, AUTOSAVE_MS);
+        }
+
+        // Save before leaving page
+        window.addEventListener('beforeunload', () => {
+            saveGame();
+        });
+        /* ===== INIT ===== */
+        (async function init() {
+            await ensurePlayerId();
+            const loaded = await loadGame();
+            if (loaded) showToast('Progress loaded', 'info');
+            fullRender();
+            scheduleAutoSave();
+            requestAnimationFrame(gameLoop);
+        })();
+    </script>
+</body>
+//pls
+
+</html>const API = ''; // same origin, no prefix needed
+let playerId = localStorage.getItem('of_pid');
+let saveTimer = null;
+const AUTOSAVE_MS = 10000; // save every 10 seconds
+
+async function ensurePlayerId() {
+if (!playerId) {
+try {
+const res = await fetch(`${API}/api/id`);
+const data = await res.json();
+playerId = data.pid;
+localStorage.setItem('of_pid', playerId);
+} catch (e) {
+// Server offline — use local fallback
+playerId = 'local_' + Date.now();
+localStorage.setItem('of_pid', playerId);
+}
+}
+}
+
+function getSavePayload() {
+return {
+gold: state.gold,
+totalGold: state.totalGold,
+classKey: state.classKey,
+weaponIdx: state.weaponIdx,
+oreIdx: state.oreIdx,
+oreHP: state.oreHP,
+inventory: state.inventory,
+mined: state.mined,
+upgrades: state.upgrades,
+stats: state.stats,
+autoAcc: state.autoAcc,
+};
+}
+
+function applySave(data) {
+if (!data) return;
+state.gold = data.gold || 0;
+state.totalGold = data.totalGold || 0;
+state.classKey = data.classKey || 'miner';
+state.weaponIdx = data.weaponIdx || 0;
+state.oreIdx = data.oreIdx || 0;
+state.oreHP = data.oreHP || ORES[data.oreIdx || 0].hp;
+state.inventory = data.inventory || {};
+state.mined = data.mined || {};
+state.upgrades = data.upgrades || { damage:0, autoMine:0, critChance:0, critDmg:0, luck:0 };
+state.stats = data.stats || { clicks:0, ores:0, biggest:0 };
+state.autoAcc = data.autoAcc || 0;
+// Rebuild owned weapons set based on gold spent
+state.ownedWeapons = new Set([0]);
+let spent = state.totalGold - state.gold;
+let cumCost = 0;
+for (let i = 1; i < WEAPONS.length; i++) { cumCost +=WEAPONS[i].cost; if (cumCost <=spent) state.ownedWeapons.add(i); }
+    // Rebuild unlocked ores tracking state._prevUnlocked=new Set([0]); for (let i=1; i < ORES.length; i++) { if
+    (isOreUnlocked(i)) state._prevUnlocked.add(i); } } async function saveGame() { if (!playerId) return; try { await
+    fetch(`${API}/api/save/${playerId}`, { method: 'PUT' , headers: { 'Content-Type' : 'application/json' }, body:
+    JSON.stringify(getSavePayload()) }); } catch (e) { // Server offline — save locally
+    localStorage.setItem('of_local_save', JSON.stringify(getSavePayload())); } } async function loadGame() { if
+    (!playerId) return; try { const res=await fetch(`${API}/api/load/${playerId}`); if (res.ok) { const data=await
+    res.json(); if (data.state) { applySave(data.state); return true; } } } catch (e) { // Server offline — try local
+    fallback const local=localStorage.getItem('of_local_save'); if (local) { applySave(JSON.parse(local)); return true;
+    } } return false; } function scheduleAutoSave() { if (saveTimer) clearInterval(saveTimer);
+    saveTimer=setInterval(saveGame, AUTOSAVE_MS); } // Save before leaving page window.addEventListener('beforeunload',
+    ()=> {
+    saveGame();
+    });
